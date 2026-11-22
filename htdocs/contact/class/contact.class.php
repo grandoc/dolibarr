@@ -240,7 +240,7 @@ class Contact extends CommonObject
 	 */
 	public $socid;		// both socid and fk_soc are used
 	/**
-	 * @var int
+	 * @var int Thirdparty ID
 	 */
 	public $fk_soc;		// both socid and fk_soc are used
 
@@ -1045,7 +1045,10 @@ class Contact extends CommonObject
 			return -1;
 		}
 
-		$langs->loadLangs(array("dict", "companies"));
+		// $langs may be null when called from a page with NOREQUIRETRAN (like viewimage.php)
+		if (is_object($langs)) {
+			$langs->loadLangs(array("dict", "companies"));
+		}
 
 		$sql = "SELECT c.rowid, c.entity, c.fk_soc, c.ref_ext, c.civility as civility_code, c.name_alias, c.lastname, c.firstname,";
 		$sql .= " c.address, c.statut as status, c.zip, c.town,";
@@ -1102,7 +1105,7 @@ class Contact extends CommonObject
 				$this->ref_ext = $obj->ref_ext;
 
 				$this->civility_code = $obj->civility_code;
-				$this->civility = $obj->civility_code ? ($langs->trans("Civility".$obj->civility_code) != "Civility".$obj->civility_code ? $langs->trans("Civility".$obj->civility_code) : $obj->civility_code) : '';
+				$this->civility = $obj->civility_code ? ((is_object($langs) && $langs->trans("Civility".$obj->civility_code) != "Civility".$obj->civility_code) ? $langs->trans("Civility".$obj->civility_code) : $obj->civility_code) : '';
 
 				$this->name_alias	= $obj->name_alias;
 				$this->lastname		= $obj->lastname;
@@ -1122,7 +1125,7 @@ class Contact extends CommonObject
 
 				$this->country_id	= $obj->country_id;
 				$this->country_code	= $obj->country_id ? $obj->country_code : '';
-				$this->country		= $obj->country_id ? ($langs->trans('Country'.$obj->country_code) != 'Country'.$obj->country_code ? $langs->transnoentities('Country'.$obj->country_code) : $obj->country) : '';
+				$this->country		= $obj->country_id ? ((is_object($langs) && $langs->trans('Country'.$obj->country_code) != 'Country'.$obj->country_code) ? $langs->transnoentities('Country'.$obj->country_code) : $obj->country) : '';
 
 				$this->fk_soc		= $obj->fk_soc;		// Both fk_soc and socid are used
 				$this->socid		= $obj->fk_soc;		// Both fk_soc and socid are used
@@ -1133,7 +1136,7 @@ class Contact extends CommonObject
 
 				$this->fk_prospectlevel = $obj->fk_prospectlevel;
 
-				$transcode = $langs->trans('StatusProspect'.$obj->fk_stcommcontact);
+				$transcode = (is_object($langs) ? $langs->trans('StatusProspect'.$obj->fk_stcommcontact) : 'StatusProspect'.$obj->fk_stcommcontact);
 				$label_sale_status = ($transcode != 'StatusProspect'.$obj->fk_stcommcontact ? $transcode : $obj->stcomm);
 				$this->stcomm_id = $obj->fk_stcommcontact; // id statut commercial
 				$this->statut_commercial = $label_sale_status; // libelle statut commercial
@@ -1216,8 +1219,7 @@ class Contact extends CommonObject
 
 				return $this->id;
 			} else {
-				$langs->load('errors');
-				$this->error = $langs->trans("ErrorRecordNotFound");
+				$this->error = 'ErrorRecordNotFound';		// We return a technical error code. We must not translate it.
 				return 0;
 			}
 		} else {
@@ -2872,7 +2874,7 @@ class Contact extends CommonObject
 	public function libProspCommStatut($statut, $mode = 0, $label = '', $picto = '')
 	{
 		global $langs;
-		$langs->load('customers');
+		$langs->load('companies');
 
 		if ($mode == 2) {
 			if ($statut == '-1' || $statut == 'ST_NO') {
@@ -2945,7 +2947,7 @@ class Contact extends CommonObject
 					$obj = $this->db->fetch_object($resql);
 					$noemail = $obj->nb;
 					if (empty($noemail)) {
-						$sql = "INSERT INTO ".MAIN_DB_PREFIX."mailing_unsubscribe(email, entity, date_creat) VALUES ('".$this->db->escape($this->email)."', ".getEntity('mailing', 0).", '".$this->db->idate(dol_now())."')";
+						$sql = "INSERT INTO ".MAIN_DB_PREFIX."mailing_unsubscribe(email, entity, date_creation) VALUES ('".$this->db->escape($this->email)."', ".getEntity('mailing', 0).", '".$this->db->idate(dol_now())."')";
 						$resql = $this->db->query($sql);
 						if (!$resql) {
 							$error++;

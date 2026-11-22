@@ -331,6 +331,7 @@ class MyObject extends CommonObject
 
 		// Load source object
 		$result = $object->fetchCommon($fromid);
+
 		//BEGIN MODULEBUILDER LINES
 		if ($result > 0 && !empty($object->table_element_line)) {
 			$object->fetchLines();
@@ -341,6 +342,9 @@ class MyObject extends CommonObject
 			$line->fetch_optionals();
 		}
 		//END MODULEBUILDER LINES
+
+		$fromref = (property_exists($object, 'ref') ? $object->ref : '');	// Save ref of source object before it is overwritten
+
 		// Reset some properties
 		unset($object->id);
 		unset($object->fk_user_creat);
@@ -378,6 +382,8 @@ class MyObject extends CommonObject
 
 		// Create clone
 		$object->context['createfromclone'] = 'createfromclone';
+		$object->context['createfromclone_fromid'] = $fromid;
+		$object->context['createfromclone_fromref'] = $fromref;
 		$result = $object->createCommon($user);
 		if ($result < 0) {
 			$error++;
@@ -401,6 +407,8 @@ class MyObject extends CommonObject
 		}
 
 		unset($object->context['createfromclone']);
+		unset($object->context['createfromclone_fromid']);
+		unset($object->context['createfromclone_fromref']);
 
 		// End
 		if (!$error) {
@@ -894,7 +902,9 @@ class MyObject extends CommonObject
 			if ($withpicto) {
 				require_once DOL_DOCUMENT_ROOT.'/core/lib/files.lib.php';
 
-				list($class, $module) = explode('@', $this->picto);
+				$tmparray = explode('@', $this->picto);
+				$class = $tmparray[0];
+				$module = $tmparray[1];
 				$upload_dir = $conf->$module->multidir_output[$conf->entity]."/$class/".dol_sanitizeFileName($this->ref);
 				$filearray = dol_dir_list($upload_dir, "files");
 				$filename = $filearray[0]['name'];
